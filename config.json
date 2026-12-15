@@ -1,0 +1,24 @@
+{
+  "version": "2.1.1",
+  "created_at": "2026-12-15T12:10:08.080939",
+  "first_run_seen": false,
+  "manager": null,
+  "mo2_profile": null,
+  "paths": {
+    "vortex_staging": null,
+    "mo2_staging": null,
+    "skyrim_data": null
+  },
+  "render": {
+    "size": 320,
+    "show_head_bust": true,
+    "render_back_view": true,
+    "msaa_samples": 4
+  },
+  "output": {
+    "esl_flag": false,
+    "auto_deploy": true,
+    "esp_filename": "Hairloom_DisabledHairs.esp"
+  },
+  "last_workflow_stage": null
+}

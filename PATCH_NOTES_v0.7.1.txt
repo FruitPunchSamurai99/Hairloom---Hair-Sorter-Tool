@@ -1,0 +1,48 @@
+Hairloom v0.7.1 — scan-crash fix, xEdit fully removed
+=====================================================
+
+Two things in this release, both from user testing of v0.7.0.
+
+1. SCAN CRASH FIX (the one you reported)
+   - What happened: pressing Run Scan crashed the app; when you came
+     back, the scan had secretly completed. Root cause: the new
+     in-process scan worker (a background thread) wrote its output
+     directly into the log widget. Qt widgets belong to the GUI
+     thread; touching them from a worker is undefined behavior and
+     on Windows it kills the process. The worker thread itself kept
+     running, which is why hairs.json appeared anyway.
+   - Fix: worker output now travels over a Qt signal (thread-safe to
+     emit from any thread) and is delivered to the widget by a queued
+     connection in the GUI thread. Same treatment for Render.
+   - Verified with an instrumented harness: before the fix, 131 of
+     131 log writes came from the worker thread; after, 0 of 131 -
+     all 140 lines arrive in the panel, and the regression gate still
+     produces the v0.6.0-identical numbers (1781 hairs).
+
+2. XEDIT/SSEEDIT FULLY REMOVED
+   - The user never needed it and shouldn't see it. Hairloom does
+     everything itself.
+   - Removed: the Apply-via-SSEEdit method (the Override ESP generator
+     is the one and only way - 'Generate Override ESP'), the SSEEdit
+     path row and detection, the whole .pas script generator in the
+     gallery (the bottom-bar button is now 'Export for Override ESP',
+     which directly saves marked_hairs.json), and every mention in
+     texts and README. No external tool is referenced anywhere.
+
+UPGRADING FROM v0.7.0
+---------------------
+Extract over your folder. Nothing else to do. Your config (manager
+choice, paths) carries over; the removed sseedit key is dropped
+automatically.
+
+FOR THE AUTHOR (test notes)
+---------------------------
+- The crash could not be reproduced on the Linux test box (offscreen
+  Qt tolerates cross-thread widget access); that's why v0.7.0 shipped
+  with it. The fix is now proven by counting calling threads, not by
+  luck: harnesses in repro_scan_crash.py and e2e_scan_render.py.
+- If a worker ever needs to touch the UI again: emit a Signal, let a
+  QueuedConnection deliver it. Never call a widget method from a
+  non-GUI thread.
+- Baseline rule unchanged: break something, diff against
+  baseline/HairSorter_v0.6.0.7z first.

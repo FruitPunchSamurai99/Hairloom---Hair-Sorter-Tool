@@ -1,0 +1,3 @@
+# Hairloom — the only requirement.
+# (PySide6 includes QtWebEngine for the gallery and QtOpenGL for rendering)
+PySide6>=6.5.0

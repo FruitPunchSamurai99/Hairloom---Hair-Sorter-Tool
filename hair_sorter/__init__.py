@@ -1,0 +1,1 @@
+"""Hairloom application package."""

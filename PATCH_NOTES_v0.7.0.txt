@@ -1,0 +1,96 @@
+Hairloom v0.7.0 — Mod Organizer 2 support, .exe build, housekeeping
+====================================================================
+
+Hairloom is the new name of HairSorter (same app, same author-human
+team; the name says what it does: keep the good strands, cut the
+rest). Your existing HairSorter folder is replaced by this release.
+
+WHAT'S NEW
+----------
+1. Mod Organizer 2 support (the big one)
+   - Setup tab now asks WHICH mod manager you use: Vortex or MO2.
+     Exactly one is active at a time; a staging folder of some kind
+     is required for Scan/Render, as before.
+   - Both are auto-detected:
+       Vortex: staging folder + its settings JSON probe
+       MO2: registered instances (%LOCALAPPDATA%\ModOrganizer),
+            portable installs (exe/ini-verified), common paths
+   - MO2 load orders come from profiles/<name>/plugins.txt (the
+     newest profile is used when the active one can't be determined).
+   - Why it's easy for us: MO2's 'mods' folder stages every mod as
+     its own subfolder, exactly like Vortex's staging folder - so
+     the same scanner, mesh resolver and BSA reader serve both.
+   - If you set paths by hand, remember MO2's folder is the 'mods'
+     folder next to ModOrganizer.exe (not the install root).
+
+2. It's an .exe now (or can be - your choice)
+   - `build.bat` (Windows, Python + PySide6 present) produces
+     dist\Hairloom\Hairloom.exe via PyInstaller. Users extract the
+     zip and run it; no Python on their machines.
+   - The same spec builds on any platform for testing.
+   - New CLI switches (work in the exe and in source):
+       Hairloom.exe --export / --scan / --render
+   - Frozen .exe with no console still gets CLI output: written to
+     hairloom_cli.log next to the exe.
+
+3. Scan and Render now run IN-PROCESS
+   - The old panels spawned `python scan_hairs.py` / a child Python
+     for rendering. In a frozen .exe that would relaunch the GUI;
+     in source it demanded a Python install. Both now run as threads
+     inside the app - faster, no extra processes, and the Render
+     Stop button actually stops (after the current hair).
+
+4. Blender path removed
+   - run_renderer.py, render_hairs.py, ExportHDPT.pas, esp_dump.py
+     and friends are gone. The built-in renderer (v0.5.7+) renders
+     everything they could, faster and dependency-free.
+   - If a hair ever fails to render, send render_failures_builtin.json
+     to the author instead of reaching for Blender.
+
+5. Smaller things
+   - Gallery degrades gracefully if QtWebEngine is missing (rare
+     Linux cases): it offers to open the gallery in your browser.
+   - Settings: %APPDATA%\Hairloom\config.json (frozen) - the old
+     config upgrades automatically, dropping removed keys.
+   - Override ESP file name: Hairloom_DisabledHairs.esp (regenerate
+     it with this version; an old file in your load order still
+     works, just generate the new one before deleting the old).
+
+FOR THE AUTHOR (test notes)
+---------------------------
+- v0.6.0 baseline preserved: baseline/HairSorter_v0.6.0.7z.
+  If a future version breaks, diff against it:
+    7z x baseline/HairSorter_v0.6.0.7z -o/tmp/b && diff -r /tmp/b/HairSorter HairSorter
+- Regression gate re-run on v0.7.0 code with the real v0.6.0 TSV:
+  1781 hairs, 1021 unmatched (1019 Tullius-class), 32 Tullius with
+  meshes, boxup.nif still resolves. No v0.6.0 behavior changed.
+- The frozen-CLI test caught a real bug: the render logger teed into
+  itself via print() and recursed; fixed (log=None means no wrapping).
+- verify_pipeline.py fingerprints every file as v0.7.0 now.
+
+FILES CHANGED (vs v0.6.0)
+------------------------
+main.py                    CLI switches + CLI log tee
+hair_sorter/config.py      manager field, active_staging(), upgrade path
+hair_sorter/dependencies.py MO2+Vortex detection, SSEEdit scan widened
+hair_sorter/esp_reader.py  MO2 profile plugins.txt fallback
+hair_sorter/main_window.py manager selector, in-process scan/render,
+                           WebEngine fallback, Hairloom branding
+scan_hairs.py              manager-aware default staging, v0.7.0 banner
+render_builtin.py          run() API (in-process), no-log fast path
+verify_pipeline.py         v0.7.0 fingerprints, manager-aware
+Hairloom.spec (renamed)    single-exe build, gallery data only
+build.bat / run.bat        Hairloom names
+README.md / requirements.txt / index.html title / package __init__
+DELETED: run_renderer.py, render_hairs.py, run_render.bat,
+         run_scan.bat, ExportHDPT.pas, esp_dump.py, root
+         nif_renderer.py + gl_tex.py (orphaned Blender-era copies),
+         PATCH_NOTES_v0.5.6-9 (superseded by this file)
+
+UPGRADING FROM v0.6.0
+---------------------
+1. Extract this archive over your folder (it replaces files).
+2. Delete nothing by hand - the removed files are gone in this zip.
+3. First launch: pick your mod manager in Setup. Old config values
+   survive the upgrade automatically.
+4. Re-generate the Override ESP after marking hairs (new file name).

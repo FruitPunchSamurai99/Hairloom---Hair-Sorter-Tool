@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hairloom 2.1.2</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- QtWebChannel script (available inside Hairloom desktop app; harmlessly ignored in plain browsers) -->
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+    <!-- Compact Gallery Header -->
+    <header class="app-header">
+        <div class="header-left">
+            <span class="atelier-mark" aria-hidden="true">
+                <img src="assets/hairloom.png" alt="" width="26" height="26" style="border-radius:6px; display:block;">
+            </span>
+            <span id="data-source-badge" class="pill" hidden>real data</span>
+            <span id="thumbnails-badge" class="pill" hidden>thumbnails</span>
+            <span id="sync-live-pill" class="pill pill-accent" hidden></span>
+        </div>
+        <div class="header-center">
+            <div class="profile-bar" title="Switch or create per-character curation profiles">
+                <label for="profile-select" class="sr-only">Curation profile</label>
+                <span class="profile-label">Profile</span>
+                <select id="profile-select"></select>
+                <button type="button" id="profile-new-btn" class="icon-btn" title="New profile">+</button>
+                <button type="button" id="profile-del-btn" class="icon-btn" title="Delete current profile">−</button>
+            </div>
+        </div>
+        <div class="header-right">
+            <label class="inline-control" title="Flip all cards to Back 3/4 view">
+                <input type="checkbox" id="toggle-all-back">
+                <span>Back View</span>
+            </label>
+            <label class="inline-control" title="Card density">
+                <span>Size</span>
+                <input type="range" id="card-size-slider" min="140" max="260" step="20" value="180">
+            </label>
+            <select id="sort-select" aria-label="Sort hairs">
+                <option value="default">Sort: Mod / Name</option>
+                <option value="name">Sort: Name A–Z</option>
+                <option value="verts_desc">Sort: Poly Count ↓</option>
+                <option value="dups">Sort: Duplicates First</option>
+            </select>
+            <span id="hair-count" class="count-badge">Loading…</span>
+        </div>
+    </header>
+
+    <!-- Main Body: Filter Sidebar + Virtual-Friendly Grid -->
+    <div class="app-body">
+        <aside class="sidebar">
+            <div class="filter-group">
+                <label for="search">Search</label>
+                <input type="search" id="search" placeholder="Name, EditorID, or mod…">
+            </div>
+
+            <div class="filter-group">
+                <label>View</label>
+                <div class="seg-toggle view-toggle">
+                    <button type="button" data-view="all" class="active">All</button>
+                    <button type="button" data-view="marked">Hidden <span id="marked-count">(0)</span></button>
+                    <button type="button" data-view="favorites">★ Favs</button>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Gender</label>
+                <div class="seg-toggle sex-toggle">
+                    <button type="button" data-sex="all" class="active">All</button>
+                    <button type="button" data-sex="Female">Female</button>
+                    <button type="button" data-sex="Male">Male</button>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Filters</label>
+                <div class="chip-row">
+                    <button type="button" class="chip-btn" id="chip-dups" aria-pressed="false">Shared Mesh / Duplicates</button>
+                    <button type="button" class="chip-btn" id="chip-heavy" aria-pressed="false">High-Poly 30k+</button>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>Click Mode</label>
+                <div class="seg-toggle mode-toggle">
+                    <button type="button" data-mode="browse" class="active">Inspect</button>
+                    <button type="button" data-mode="select">Quick Mark</button>
+                </div>
+                <p class="mode-hint" id="mode-hint">Click to inspect 3D • Keys: ←/→ move, X hide, F fav, Space 3D</p>
+            </div>
+
+            <div class="filter-group mod-group">
+                <div class="filter-label-row">
+                    <label for="mod-search">Source Mods</label>
+                    <button type="button" id="clear-mods-btn" class="link-btn" hidden>Reset</button>
+                </div>
+                <input type="search" id="mod-search" placeholder="Filter mods…" class="compact-input">
+                <div id="mod-filters" class="checkbox-list"></div>
+            </div>
+        </aside>
+
+        <div class="grid-area">
+            <!-- Quick Mark / Triage Banner -->
+            <div id="select-banner" class="select-banner" hidden>
+                <strong>Quick Mark Mode</strong>
+                <span>Click hairs to hide/unhide · Shift+Click for range</span>
+                <div class="banner-actions">
+                    <button type="button" id="select-all-btn" class="secondary-btn sm">Hide All Visible</button>
+                    <button type="button" id="deselect-all-btn" class="secondary-btn sm">Restore All Visible</button>
+                    <button type="button" id="select-done-btn" class="secondary-btn sm">Done</button>
+                </div>
+            </div>
+
+            <!-- Scrollable Hair Grid -->
+            <main class="grid-container" id="grid-container" tabindex="0">
+                <div id="hair-grid" class="hair-grid"></div>
+                <div id="empty-state" class="empty-state" hidden>
+                    No hairs match your current filters.
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <footer class="action-bar">
+        <div class="action-left">
+            <span id="selection-summary">0 hairs marked to hide</span>
+            <span class="shortcut-bar" title="Keyboard shortcuts">
+                <kbd>←</kbd><kbd>→</kbd> navigate · <kbd>X</kbd> hide · <kbd>F</kbd> fav · <kbd>Space</kbd> 3D · <kbd>Ctrl+Z</kbd> undo
+            </span>
+        </div>
+        <div class="action-right">
+            <button type="button" id="undo-btn" class="secondary-btn" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+            <button type="button" id="redo-btn" class="secondary-btn" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+            <button type="button" id="mark-all-btn" class="secondary-btn" title="Mark every hair in the current view as hidden">✂ Hide All Visible</button>
+            <button type="button" id="unmark-all-btn" class="secondary-btn" title="Restore every hair in the current view">↺ Restore All Visible</button>
+            <button type="button" id="clear-marks-btn" class="secondary-btn">Clear Hidden</button>
+            <button type="button" id="apply-esp-btn" class="primary-btn" disabled>
+                Apply Override ESP
+            </button>
+        </div>
+    </footer>
+
+    <!-- Native Modal Dialog: Interactive 3D / Detail Inspector -->
+    <dialog id="inspector-dialog" class="inspector-dialog" closedby="any" aria-labelledby="modal-name">
+        <div class="inspector-shell">
+            <div class="inspector-stage">
+                <!-- Interactive WebGL 3D Canvas -->
+                <canvas id="gl-canvas" width="460" height="460" hidden></canvas>
+                <!-- High-res 2D Preview Fallback / Toggle -->
+                <div id="modal-2d-preview" class="modal-2d-preview"></div>
+
+                <div id="gl-status-overlay" class="gl-status-overlay" hidden>Loading 3D mesh…</div>
+
+                <!-- Stage Controls -->
+                <div class="stage-toolbar">
+                    <div class="seg-toggle stage-view-toggle">
+                        <button type="button" data-stage="3d" class="active">3D Orbit</button>
+                        <button type="button" data-stage="front">Front</button>
+                        <button type="button" data-stage="back">Back</button>
+                    </div>
+                    <label class="stage-check" title="Toggle reference head bust in 3D">
+                        <input type="checkbox" id="viewer-bust-toggle" checked>
+                        <span>Head Bust</span>
+                    </label>
+                    <button type="button" id="viewer-reset-btn" class="secondary-btn sm">Reset View</button>
+                </div>
+
+                <!-- Hair Color Tint Bar -->
+                <div class="tint-bar" aria-label="Preview hair color tint">
+                    <span class="tint-label">Tint</span>
+                    <button type="button" class="tint-swatch active" data-tint="" title="Original texture" style="background: conic-gradient(#888, #ccc, #666, #888)"></button>
+                    <button type="button" class="tint-swatch" data-tint="#1c1c20" title="Raven Black" style="background:#1c1c20"></button>
+                    <button type="button" class="tint-swatch" data-tint="#5a3825" title="Chestnut" style="background:#5a3825"></button>
+                    <button type="button" class="tint-swatch" data-tint="#8e3522" title="Auburn" style="background:#8e3522"></button>
+                    <button type="button" class="tint-swatch" data-tint="#d4ad64" title="Honey Blonde" style="background:#d4ad64"></button>
+                    <button type="button" class="tint-swatch" data-tint="#cfd5df" title="Platinum Silver" style="background:#cfd5df"></button>
+                    <button type="button" class="tint-swatch" data-tint="#9e2a4b" title="Crimson" style="background:#9e2a4b"></button>
+                    <input type="color" id="tint-custom" value="#d4ad64" title="Custom tint color">
+                </div>
+            </div>
+
+            <div class="inspector-info">
+                <div class="inspector-top-row">
+                    <div class="inspector-nav">
+                        <button type="button" id="modal-prev-btn" class="secondary-btn sm" title="Previous hair (←)">← Prev</button>
+                        <button type="button" id="modal-next-btn" class="secondary-btn sm" title="Next hair (→)">Next →</button>
+                    </div>
+                    <form method="dialog">
+                        <button type="submit" value="close" class="modal-close" aria-label="Close inspector">×</button>
+                    </form>
+                </div>
+
+                <h1 id="modal-name" class="inspector-title"></h1>
+                <p id="modal-edid" class="inspector-sub"></p>
+                <div id="modal-tags" class="inspector-tags"></div>
+
+                <dl id="modal-details" class="detail-list"></dl>
+
+                <div class="modal-actions">
+                    <button type="button" id="modal-toggle-delete" class="primary-btn" autofocus>Hide from RaceMenu</button>
+                    <button type="button" id="modal-toggle-favorite" class="secondary-btn">★ Favorite</button>
+                </div>
+
+                <p class="modal-disclaimer">
+                    Hiding clears <strong>only</strong> the <code>Playable</code> flag (`0x01`) while
+                    keeping the full <code>HDPT</code> record intact (meshes, parts, texture sets).
+                    Disable the Override ESP anytime to restore every hair cleanly.
+                </p>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Apply Result / Deployment Summary -->
+    <dialog id="result-dialog" class="result-dialog" closedby="any" aria-labelledby="result-title">
+        <div class="result-shell">
+            <h1 id="result-title">Override ESP Generated</h1>
+            <div id="result-body" class="result-body"></div>
+            <div class="result-actions">
+                <button type="button" id="result-open-folder" class="secondary-btn">Open Output Folder</button>
+                <form method="dialog">
+                    <button type="submit" value="ok" class="primary-btn" autofocus>Done</button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Hair data generated by scan_hairs.py / render_builtin.py -->
+    <script src="hairs.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
