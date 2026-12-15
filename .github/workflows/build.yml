@@ -1,0 +1,42 @@
+name: Build Hairloom 2.1.2
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build & Verify (build.bat)
+        shell: cmd
+        run: |
+          build.bat
+
+      - name: Compute SHA-256 of release zip
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path . -Filter 'Hairloom_v*.zip' | Select-Object -First 1
+          if (-not $zip) {
+            Write-Host 'No Hairloom_v*.zip found - build.bat did not produce a zip'
+            exit 1
+          }
+          Write-Host "Zip:    $($zip.Name)"
+          Write-Host "Size:   $($zip.Length) bytes"
+          Write-Host "SHA256: $((Get-FileHash $zip.FullName -Algorithm SHA256).Hash)"
+
+      - name: Upload Windows bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hairloom-windows-bundle
+          path: |
+            dist/Hairloom
+            Hairloom_v*.zip
+          if-no-files-found: error
