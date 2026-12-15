@@ -17,7 +17,7 @@ Hairloom is **100% open-source Python (`PySide6` only)** — every file in the d
 
 - **Zero network connections & zero telemetry** — Hairloom never contacts the internet.
 - **Zero obfuscation, zero UPX packing** — `upx=False` in [Hairloom.spec](Hairloom.spec) to minimize antivirus false positives.
-- **Reproducible CI builds with SHA-256 verification** — [.github/workflows/build.yml](.github/workflows/build.yml) runs `build.bat` on `windows-latest`, runs the automated binary test suite (`tests/test_hairloom_v2.py`), prints the SHA-256 hash of `Hairloom_v2.1.0.zip`, and uploads the exact build artifact so anyone (or Nexus moderators) can compare the distributed zip directly against this source tree.
+- **Reproducible CI builds with SHA-256 verification** — [.github/workflows/build.yml](.github/workflows/build.yml) runs `build.bat` on `windows-latest`, runs the automated binary test suite (`tests/test_hairloom_v2.py`), prints the SHA-256 hash of `Hairloom_v2.1.2.zip`, and uploads the exact build artifact so anyone (or Nexus moderators) can compare the distributed zip directly against this source tree.
 - See [BUILDING.md](BUILDING.md) to build `Hairloom.exe` locally in one double-click (`build.bat`).
 
 ---

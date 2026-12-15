@@ -10,7 +10,7 @@ prebuilt blobs, and no code that is not committed here.
 ```
 dist/Hairloom/Hairloom.exe      ← launcher (PyInstaller bootloader)
 dist/Hairloom/_internal/...      ← Python runtime, PySide6/Qt, gallery assets
-Hairloom_v2.1.0.zip              ← ready-to-share zip of dist/Hairloom
+Hairloom_v2.1.2.zip              ← ready-to-share zip of dist/Hairloom
 ```
 
 ## Prerequisites
@@ -43,7 +43,7 @@ The script, in order:
    (`_internal/python3*.dll`) exists, `PySide6` exists, the app icon
    (`assets/hairloom.ico`), and the gallery files (`index.html`, `app.js`,
    `styles.css`) are bundled. A bundle that could not run fails the build loudly.
-5. Zips `dist/Hairloom` into `Hairloom_v2.1.0.zip`.
+5. Zips `dist/Hairloom` into `Hairloom_v2.1.2.zip`.
 
 ## Manual build (equivalent)
 
@@ -82,6 +82,6 @@ can be downloaded and compared with a distributed release.
 
 ## Versioning
 
-The version lives in `hair_sorter/config.py` (`APP_VERSION = '2.1.0'`),
+The version lives in `hair_sorter/config.py` (`APP_VERSION = '2.1.2'`),
 and is repeated in `build.bat` (zip name), the patch notes and the
 Nexus description. Bump all of them together for a release.
